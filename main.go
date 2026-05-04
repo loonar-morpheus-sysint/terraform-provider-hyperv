@@ -1,10 +1,11 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"log"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/plugin"
+	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/taliesins/terraform-provider-hyperv/internal/provider"
 )
 
@@ -36,13 +37,14 @@ func main() {
 	// Remove duplicated timestamp from logs to make them more readable (see: https://developer.hashicorp.com/terraform/plugin/log/writing#legacy-log-troubleshooting)
 	log.SetFlags(log.Flags() &^ (log.Ldate | log.Ltime))
 
-	opts := &plugin.ServeOpts{
-		Debug: debugMode,
-
-		ProviderAddr: "registry.terraform.io/taliesins/hyperv",
-
-		ProviderFunc: provider.New(version, commit),
+	opts := providerserver.ServeOpts{
+		Address: "registry.terraform.io/taliesins/hyperv",
+		Debug:   debugMode,
 	}
 
-	plugin.Serve(opts)
+	err := providerserver.Serve(context.Background(), provider.New(version, commit), opts)
+
+	if err != nil {
+		log.Fatal(err.Error())
+	}
 }
